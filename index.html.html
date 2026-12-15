@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#c2410c" />
+  <title>La Barbacoa · Cuenta 36</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #fafaf9;
+      color: #1c1917;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(18px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="pb-24 select-none sm:select-auto">
+
+  <!-- CABECERA FIJA -->
+  <header class="sticky top-0 z-30 bg-gradient-to-r from-stone-900 via-stone-900 to-orange-950 text-white shadow-lg border-b border-orange-900/40">
+    <div class="max-w-3xl mx-auto px-4 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-orange-600 text-white flex items-center justify-center font-extrabold text-lg shadow-inner shrink-0">
+            🔥
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-extrabold text-base sm:text-lg leading-tight tracking-tight truncate">La Barbacoa · Cuenta 36</h1>
+            <p class="text-[11px] text-orange-200/80 truncate">C/ Palencia 9 · Terrassa</p>
+          </div>
+        </div>
+
+        <!-- Botones superiores: Backup JSON y Limpiar Ejemplo -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="openBackupModal()" title="Copia de seguridad / Pasar a otro móvil" class="bg-white/10 hover:bg-white/20 active:scale-95 transition text-orange-100 text-xs font-semibold px-2.5 py-2 rounded-xl flex items-center gap-1">
+            <span>💾</span>
+            <span class="hidden sm:inline">Backup</span>
+          </button>
+          <button id="headerClearDemoBtn" onclick="clearDemoData()" class="bg-orange-600 hover:bg-orange-500 active:scale-95 transition text-white text-xs font-bold px-2.5 py-2 rounded-xl shadow-xs">
+            Limpiar ejemplo
+          </button>
+        </div>
+      </div>
+
+      <!-- Indicadores Globales: Total Mesa, Pagado y Pendiente -->
+      <div class="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-white/10 text-center">
+        <div class="bg-white/5 rounded-xl px-2 py-1.5">
+          <span class="block text-[10px] uppercase tracking-wider text-stone-300 font-semibold">Total Mesa</span>
+          <span id="headerTotalMesa" class="text-sm sm:text-base font-extrabold text-orange-400">0,00 €</span>
+        </div>
+        <div class="bg-white/5 rounded-xl px-2 py-1.5">
+          <span class="block text-[10px] uppercase tracking-wider text-stone-300 font-semibold">Pagado</span>
+          <span id="headerTotalPagado" class="text-sm sm:text-base font-extrabold text-emerald-400">0,00 €</span>
+        </div>
+        <div class="bg-white/5 rounded-xl px-2 py-1.5">
+          <span class="block text-[10px] uppercase tracking-wider text-stone-300 font-semibold">Pendiente</span>
+          <span id="headerTotalPendiente" class="text-sm sm:text-base font-extrabold text-rose-400">0,00 €</span>
+        </div>
+      </div>
+
+      <!-- Barra de progreso de cobros -->
+      <div class="mt-2">
+        <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+          <div id="paymentProgressBar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-3xl mx-auto px-4 pt-4">
+
+    <!-- Aviso de modo demostración -->
+    <div id="demoBanner" class="mb-4 bg-orange-50 border border-orange-200 rounded-2xl p-3 flex items-center justify-between gap-3">
+      <div class="text-xs text-orange-950">
+        <strong class="font-bold block">💡 Ejemplo cargado (Adrián, Raúl, Iván y Pablo)</strong>
+        <span class="text-orange-800">Prueba cómo se reparten platos y salsas. Pulsa <strong>Limpiar ejemplo</strong> cuando empiece la cena.</span>
+      </div>
+      <button onclick="clearDemoData()" class="shrink-0 bg-orange-700 hover:bg-orange-800 text-white font-bold text-xs px-3 py-2 rounded-xl">
+        Limpiar
+      </button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VISTA 1: CARTA Y PEDIR                                              -->
+    <!-- =================================================================== -->
+    <section id="view-carta" class="space-y-3.5">
+
+      <!-- Buscador + Botón Extra / Bebida suelta -->
+      <div class="flex gap-2">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/></svg>
+          <input type="text" id="menuSearchInput" oninput="renderMenu()" placeholder="Buscar plato, tapa, sangría..." class="w-full pl-10 pr-8 py-2.5 bg-white border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-600 shadow-2xs" />
+          <button id="clearSearchBtn" onclick="clearMenuSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1 text-xs font-bold">✕</button>
+        </div>
+        <button onclick="openCustomItemModal()" class="shrink-0 bg-orange-700 hover:bg-orange-800 active:scale-95 transition text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-xs">
+          + Extra / Bebida suelta
+        </button>
+      </div>
+
+      <!-- Filtro horizontal por categorías -->
+      <div id="categoryPills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        <!-- Generado por JS -->
+      </div>
+
+      <!-- Grid de platos de la carta -->
+      <div id="menuItemsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <!-- Generado por JS -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VISTA 2: COMENSALES (36)                                            -->
+    <!-- =================================================================== -->
+    <section id="view-comensales" class="hidden space-y-3.5">
+
+      <!-- Botón Resumen Completo WhatsApp -->
+      <button onclick="openWhatsAppModal()" class="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] transition text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2">
+        <span>📲 Copiar resumen completo para WhatsApp</span>
+      </button>
+
+      <!-- Alta rápida de comensales -->
+      <div class="bg-white p-4 rounded-2xl border border-stone-200 shadow-2xs space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-sm text-stone-800">Añadir asistentes</h2>
+          <button onclick="openBulkModal()" class="text-xs font-extrabold text-orange-700 hover:text-orange-800 bg-orange-50 px-2.5 py-1.5 rounded-xl">
+            📋 Pegar lista de nombres
+          </button>
+        </div>
+
+        <form onsubmit="handleAddSingleDiner(event)" class="flex gap-2">
+          <input type="text" id="singleDinerInput" placeholder="Nombre del comensal..." class="flex-1 px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-600" />
+          <button type="submit" class="bg-stone-900 hover:bg-stone-800 active:scale-95 transition text-white font-bold text-sm px-4 py-2.5 rounded-xl">
+            Añadir
+          </button>
+        </form>
+      </div>
+
+      <!-- Buscador y filtro de estado -->
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input type="text" id="dinerSearchInput" oninput="renderDiners()" placeholder="Buscar persona..." class="flex-1 px-3.5 py-2 bg-white border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-600" />
+        <select id="dinerFilterSelect" onchange="renderDiners()" class="px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-bold text-stone-700 focus:outline-none">
+          <option value="all">Todos</option>
+          <option value="unpaid">Pendientes de pago</option>
+          <option value="paid">Pagados</option>
+        </select>
+      </div>
+
+      <!-- Lista de tarjetas por comensal -->
+      <div id="dinersListContainer" class="space-y-2.5">
+        <!-- Generado por JS -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VISTA 3: TICKET MESA                                                -->
+    <!-- =================================================================== -->
+    <section id="view-ticket" class="hidden space-y-4">
+
+      <div class="bg-white p-4 rounded-2xl border border-stone-200 shadow-2xs flex items-center justify-between">
+        <div>
+          <h2 class="font-extrabold text-sm text-stone-900">Ticket general de la mesa</h2>
+          <p class="text-xs text-stone-500">Orden cronológico de todo lo pedido</p>
+        </div>
+        <span id="ticketTotalBadge" class="bg-orange-100 text-orange-900 font-extrabold text-sm px-3 py-1.5 rounded-xl">
+          0,00 €
+        </span>
+      </div>
+
+      <!-- Listado cronológico de pedidos -->
+      <div id="ordersListContainer" class="space-y-2.5">
+        <!-- Generado por JS -->
+      </div>
+
+      <!-- Resumen por categorías -->
+      <div id="categorySummaryBox" class="bg-white p-4 rounded-2xl border border-stone-200 shadow-2xs space-y-2.5">
+        <h3 class="font-extrabold text-xs uppercase tracking-wider text-stone-500">Resumen por categorías</h3>
+        <div id="categorySummaryList" class="space-y-1.5 text-xs">
+          <!-- Generado por JS -->
+        </div>
+      </div>
+
+      <!-- Botón Reinicio Total -->
+      <div class="pt-2">
+        <button onclick="openResetModal()" class="w-full py-3 rounded-2xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition">
+          🗑️ Reiniciar toda la cuenta (borrar comensales y pedidos)
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- NAVEGACIÓN INFERIOR FIJA EN 3 PESTAÑAS TÁCTILES -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-stone-200 shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
+    <div class="max-w-3xl mx-auto grid grid-cols-3 gap-1 p-1.5">
+      <button id="navBtn-carta" onclick="switchTab('carta')" class="py-2.5 px-2 rounded-xl flex flex-col items-center justify-center gap-0.5 bg-orange-50 text-orange-700 font-extrabold transition">
+        <span class="text-base leading-none">🍽️</span>
+        <span class="text-[11px]">Carta y Pedir</span>
+      </button>
+      <button id="navBtn-comensales" onclick="switchTab('comensales')" class="py-2.5 px-2 rounded-xl flex flex-col items-center justify-center gap-0.5 text-stone-500 hover:text-stone-900 font-bold transition">
+        <span class="text-base leading-none">👥</span>
+        <span class="text-[11px]">Comensales (<span id="navBadgeDiners">0</span>)</span>
+      </button>
+      <button id="navBtn-ticket" onclick="switchTab('ticket')" class="py-2.5 px-2 rounded-xl flex flex-col items-center justify-center gap-0.5 text-stone-500 hover:text-stone-900 font-bold transition">
+        <span class="text-base leading-none">🧾</span>
+        <span class="text-[11px]">Ticket Mesa (<span id="navBadgeOrders">0</span>)</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: ASIGNAR / EDITAR PEDIDO CON COMPLEMENTOS VINCULADOS          -->
+  <!-- ===================================================================== -->
+  <div id="assignModal" class="fixed inset-0 z-50 hidden bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col animate-slide-up">
+
+      <!-- Cabecera Modal -->
+      <div class="px-5 py-4 border-b border-stone-100 flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <span id="modalItemCategory" class="text-[10px] font-bold uppercase tracking-wider text-orange-700 bg-orange-50 px-2 py-0.5 rounded-md">Categoría</span>
+          <h3 id="modalItemName" class="font-extrabold text-lg text-stone-900 mt-1 leading-snug">Plato</h3>
+          <p class="text-xs text-stone-500">Precio unitario: <strong id="modalItemUnitPrice" class="text-stone-800">0,00 €</strong></p>
+        </div>
+        <button onclick="closeAssignModal()" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-600 font-bold shrink-0">✕</button>
+      </div>
+
+      <!-- Cuerpo desplazable -->
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+
+        <!-- Cantidad del plato -->
+        <div class="flex items-center justify-between bg-stone-50 p-3.5 rounded-2xl border border-stone-200">
+          <div>
+            <span class="block text-xs font-bold text-stone-700">Cantidad</span>
+            <span class="text-xs text-stone-500">Total ítem + extras: <strong id="modalTotalDisplay" class="text-stone-900 font-extrabold text-sm">0,00 €</strong></span>
+          </div>
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="changeModalQty(-1)" class="w-10 h-10 rounded-xl bg-white border border-stone-300 font-extrabold text-lg text-stone-700 active:scale-95">−</button>
+            <span id="modalQtyDisplay" class="font-extrabold text-lg w-6 text-center">1</span>
+            <button type="button" onclick="changeModalQty(1)" class="w-10 h-10 rounded-xl bg-orange-700 text-white font-extrabold text-lg active:scale-95">+</button>
+          </div>
+        </div>
+
+        <!-- Complementos / Salsas vinculadas -->
+        <div class="bg-orange-50/60 border border-orange-200 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-orange-950">🧀 Complementos / Salsas del plato</span>
+            <span class="text-[10px] font-semibold text-orange-800 bg-orange-100 px-2 py-0.5 rounded-md">Opcional</span>
+          </div>
+
+          <div id="modalComplementsGrid" class="space-y-1.5">
+            <!-- Contadores +/- generados por JS -->
+          </div>
+
+          <!-- Extra personalizado rápido -->
+          <div class="pt-2 border-t border-orange-200/70">
+            <p class="text-[11px] font-bold text-orange-900 mb-1.5">+ Extra personalizado (suplemento, café, refresco...)</p>
+            <div class="flex gap-1.5">
+              <input type="text" id="modalCustomExtraName" placeholder="Ej: Suplemento café" class="flex-1 px-2.5 py-2 bg-white border border-orange-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-orange-600" />
+              <input type="number" id="modalCustomExtraPrice" step="0.01" min="0" placeholder="€" class="w-20 px-2.5 py-2 bg-white border border-orange-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-orange-600" />
+              <button type="button" onclick="addModalCustomExtra()" class="bg-orange-700 hover:bg-orange-800 text-white font-bold text-xs px-3 py-2 rounded-xl shrink-0">
+                Añadir
+              </button>
+            </div>
+            <div id="modalCustomExtrasChips" class="flex flex-wrap gap-1.5 mt-2">
+              <!-- Chips extras personalizados -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Selección de Comensales que pagan -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-extrabold text-stone-800">¿Quién lo paga?</label>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="selectAllModalDiners(true)" class="text-[11px] font-bold bg-orange-100 text-orange-900 px-2.5 py-1 rounded-lg hover:bg-orange-200">
+                Todos (<span id="modalAllDinersCount">0</span>)
+              </button>
+              <button type="button" onclick="selectAllModalDiners(false)" class="text-[11px] font-bold bg-stone-100 text-stone-600 px-2.5 py-1 rounded-lg hover:bg-stone-200">
+                Ninguno
+              </button>
+            </div>
+          </div>
+
+          <!-- Buscador + Crear comensal rápido sin salir del modal -->
+          <div class="flex gap-1.5">
+            <input type="text" id="modalDinerSearch" oninput="renderModalDiners()" placeholder="Filtrar comensal..." class="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-orange-600" />
+            <button type="button" onclick="toggleQuickNewDinerInModal()" class="shrink-0 bg-stone-900 text-white text-xs font-bold px-3 py-2 rounded-xl">
+              + Nuevo
+            </button>
+          </div>
+
+          <div id="modalQuickNewDinerBox" class="hidden flex gap-1.5 bg-stone-100 p-2 rounded-xl">
+            <input type="text" id="modalQuickNewDinerInput" placeholder="Nombre nuevo comensal..." class="flex-1 px-2.5 py-1.5 bg-white border border-stone-200 rounded-lg text-xs focus:outline-none" />
+            <button type="button" onclick="createQuickNewDinerInModal()" class="bg-orange-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Crear</button>
+          </div>
+
+          <!-- Lista de comensales seleccionables -->
+          <div id="modalDinersGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-48 overflow-y-auto p-0.5">
+            <!-- Generado por JS -->
+          </div>
+        </div>
+
+        <!-- Cálculo en vivo por cabeza -->
+        <div id="modalSplitSummary" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-950 font-medium">
+          Selecciona al menos 1 persona.
+        </div>
+      </div>
+
+      <!-- Pie Modal -->
+      <div class="p-4 border-t border-stone-100 bg-stone-50 rounded-b-3xl flex gap-2">
+        <button type="button" onclick="closeAssignModal()" class="w-1/3 py-3 rounded-xl font-bold text-xs text-stone-600 bg-white border border-stone-200">
+          Cancelar
+        </button>
+        <button type="button" id="confirmAssignBtn" onclick="confirmAssignOrder()" class="w-2/3 py-3 rounded-xl font-extrabold text-sm text-white bg-orange-700 hover:bg-orange-800 active:scale-[0.99] transition shadow-sm disabled:opacity-40">
+          Guardar en cuenta
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: AÑADIR EXTRA A POSTERIORI A UNA LÍNEA YA EXISTENTE           -->
+  <!-- ===================================================================== -->
+  <div id="appendExtraModal" class="fixed inset-0 z-50 hidden bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 space-y-4 max-h-[90vh] flex flex-col animate-slide-up">
+      <div class="flex items-start justify-between border-b border-stone-100 pb-3 gap-2">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-orange-700 bg-orange-50 px-2 py-0.5 rounded-md">Añadir extra a posteriori</span>
+          <h3 id="appendExtraTitle" class="font-extrabold text-base text-stone-900 mt-1">Plato</h3>
+          <p id="appendExtraSubtitle" class="text-xs text-stone-500">Se repartirá entre los mismos comensales</p>
+        </div>
+        <button onclick="closeAppendExtraModal()" class="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center text-stone-600 font-bold shrink-0">✕</button>
+      </div>
+
+      <div class="overflow-y-auto space-y-4 flex-1">
+        <div>
+          <p class="text-xs font-bold text-stone-700 mb-2">Salsas y complementos de la carta (1 toque):</p>
+          <div id="appendComplementsList" class="space-y-1.5">
+            <!-- Generado por JS -->
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-stone-100 space-y-2">
+          <p class="text-xs font-bold text-stone-700">O añade un extra libre:</p>
+          <div class="flex gap-2">
+            <input type="text" id="appendCustomName" placeholder="Ej: Salsa Roquefort..." class="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-orange-600" />
+            <input type="number" id="appendCustomPrice" step="0.01" min="0" placeholder="€" class="w-20 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-orange-600" />
+          </div>
+          <button type="button" onclick="confirmAppendCustomExtra()" class="w-full py-2.5 rounded-xl font-bold text-xs text-white bg-stone-900 hover:bg-stone-800">
+            + Añadir extra libre
+          </button>
+        </div>
+      </div>
+
+      <button type="button" onclick="closeAppendExtraModal()" class="w-full py-3 rounded-xl font-bold text-xs text-stone-700 bg-stone-100">
+        Cerrar
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: EXTRA / BEBIDA SUELTA FUERA DE CARTA                         -->
+  <!-- ===================================================================== -->
+  <div id="customItemModal" class="fixed inset-0 z-50 hidden bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 space-y-4 animate-slide-up">
+      <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+        <h3 class="font-extrabold text-base text-stone-900">Extra / Bebida suelta</h3>
+        <button onclick="closeCustomItemModal()" class="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center text-stone-600 font-bold">✕</button>
+      </div>
+
+      <p class="text-xs text-stone-500">Para refrescos, cervezas individuales, cafés, chupitos o postres que no aparecen en la carta.</p>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">Nombre del producto</label>
+          <input type="text" id="customItemNameInput" placeholder="Ej: Caña, Coca-Cola, Café solo, Crema catalana..." class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">Precio unitario (€)</label>
+          <input type="number" id="customItemPriceInput" step="0.01" min="0" placeholder="Ej: 2.50" class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-600" />
+        </div>
+      </div>
+
+      <div class="pt-2 flex gap-2">
+        <button type="button" onclick="closeCustomItemModal()" class="w-1/3 py-3 rounded-xl font-bold text-xs text-stone-600 bg-stone-100">Cancelar</button>
+        <button type="button" onclick="proceedCustomItem()" class="w-2/3 py-3 rounded-xl font-extrabold text-sm text-white bg-orange-700 hover:bg-orange-800">Elegir quién paga →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: PEGAR LISTA DE NOMBRES DE WHATSAPP                           -->
+  <!-- ===================================================================== -->
+  <div id="bulkModal" class="fixed inset-0 z-50 hidden bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 space-y-4 animate-slide-up">
+      <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+        <h3 class="font-extrabold text-base text-stone-900">Pegar lista de nombres (36 pax)</h3>
+        <button onclick="closeBulkModal()" class="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center text-stone-600 font-bold">✕</button>
+      </div>
+
+      <p class="text-xs text-stone-500">Pega los nombres copiados de WhatsApp (uno por línea o separados por comas). Los duplicados se ignoran automáticamente.</p>
+
+      <textarea id="bulkNamesTextarea" rows="7" placeholder="Adrián&#10;Raúl&#10;Iván&#10;Pablo&#10;Laura&#10;Marta..." class="w-full p-3.5 bg-stone-50 border border-stone-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-600"></textarea>
+
+      <div class="flex gap-2">
+        <button type="button" onclick="closeBulkModal()" class="w-1/3 py-3 rounded-xl font-bold text-xs text-stone-600 bg-stone-100">Cancelar</button>
+        <button type="button" onclick="confirmBulkAdd()" class="w-2/3 py-3 rounded-xl font-extrabold text-sm text-white bg-orange-700 hover:bg-orange-800">Importar comensales</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: RESUMEN WHATSAPP (GLOBAL O INDIVIDUAL)                       -->
+  <!-- ===================================================================== -->
+  <div id="whatsappModal" class="fixed inset-0 z-50 hidden bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 space-y-4 max-h-[90vh] flex flex-col animate-slide-up">
+      <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+        <div>
+          <h3 id="whatsappModalTitle" class="font-extrabold text-base text-stone-900">Resumen para WhatsApp</h3>
+          <p class="text-xs text-stone-500">Pulsa copiar y pégalo directamente en el chat</p>
+        </div>
+        <button onclick="closeWhatsAppModal()" class="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center text-stone-600 font-bold">✕</button>
+      </div>
+
+      <textarea id="whatsappPreviewText" readonly rows="12" class="w-full p-3.5 bg-stone-50 border border-stone-200 rounded-2xl text-xs font-mono text-stone-800 focus:outline-none flex-1"></textarea>
+
+      <div class="flex gap-2">
+        <button type="button" onclick="closeWhatsAppModal()" class="w-1/3 py-3 rounded-xl font-bold text-xs text-stone-600 bg-stone-100">Cerrar</button>
+        <button type="button" onclick="copyTextFromTextarea('whatsappPreviewText')" class="w-2/3 py-3 rounded-xl font-extrabold text-sm text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm">
+          📋 Copiar texto
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 6: COPIA DE SEGURIDAD JSON (EXPORTAR / IMPORTAR)                -->
+  <!-- ===================================================================== -->
+  <div id="backupModal" class="fixed inset-0 z-50 hidden bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 space-y-4 max-h-[90vh] flex flex-col animate-slide-up">
+      <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+        <div>
+          <h3 class="font-extrabold text-base text-stone-900">Copia de seguridad (JSON)</h3>
+          <p class="text-xs text-stone-500">Para guardar respaldo o pasar la cuenta a otro móvil</p>
+        </div>
+        <button onclick="closeBackupModal()" class="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center text-stone-600 font-bold">✕</button>
+      </div>
+
+      <div class="space-y-3 overflow-y-auto flex-1">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-bold text-stone-700">1. Exportar datos actuales:</label>
+            <button type="button" onclick="copyTextFromTextarea('backupExportText')" class="text-xs font-extrabold text-orange-700 hover:underline">📋 Copiar código</button>
+          </div>
+          <textarea id="backupExportText" readonly rows="4" class="w-full p-2.5 bg-stone-50 border border-stone-200 rounded-xl text-[11px] font-mono text-stone-700 focus:outline-none"></textarea>
+        </div>
+
+        <div class="pt-2 border-t border-stone-100">
+          <label class="block text-xs font-bold text-stone-700 mb-1">2. Restaurar desde otro móvil (pega aquí el código):</label>
+          <textarea id="backupImportText" rows="4" placeholder='{"diners":[...],"orders":[...]}' class="w-full p-2.5 bg-stone-50 border border-stone-200 rounded-xl text-[11px] font-mono text-stone-800 focus:outline-none focus:ring-2 focus:ring-orange-600"></textarea>
+          <button type="button" onclick="importBackupJson()" class="mt-2 w-full py-2.5 rounded-xl font-extrabold text-xs text-white bg-stone-900 hover:bg-stone-800">
+            Restaurar copia de seguridad
+          </button>
+        </div>
+      </div>
+
+      <button type="button" onclick="closeBackupModal()" class="w-full py-2.5 rounded-xl font-bold text-xs text-stone-600 bg-stone-100">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 7: CONFIRMACIÓN REINICIO TOTAL                                  -->
+  <!-- ===================================================================== -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden bg-stone-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-5 space-y-4 animate-slide-up">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto">⚠️</div>
+      <div class="text-center">
+        <h3 class="font-extrabold text-base text-stone-900">¿Reiniciar toda la cuenta?</h3>
+        <p class="text-xs text-stone-500 mt-1">Se borrarán todos los comensales y pedidos guardados. La carta de La Barbacoa se mantiene intacta.</p>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeResetModal()" class="w-1/2 py-2.5 rounded-xl font-bold text-xs text-stone-700 bg-stone-100">Cancelar</button>
+        <button onclick="confirmResetAll()" class="w-1/2 py-2.5 rounded-xl font-bold text-xs text-white bg-rose-600 hover:bg-rose-700">Sí, borrar todo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICACIÓN TOAST FLOTANTE -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden bg-stone-900 text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-xl border border-stone-700 whitespace-nowrap">
+    Mensaje
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CARTA COMPLETA DE 'LA BARBACOA' (C/ PALENCIA 9, TERRASSA · IVA INCLUIDO)
+    // =========================================================================
+    const MENU_ITEMS = [
+      // TAPAS
+      { id: 't1', category: 'Tapas', name: 'Patatas Bravas', price: 7.50 },
+      { id: 't2', category: 'Tapas', name: 'Calamares a la Romana', price: 7.50 },
+      { id: 't3', category: 'Tapas', name: 'Queso', price: 8.50 },
+      { id: 't4', category: 'Tapas', name: 'Pinchitos', price: 8.50 },
+      { id: 't5', category: 'Tapas', name: 'Croquetas Minis', price: 7.50 },
+      { id: 't6', category: 'Tapas', name: 'Ensaladilla Rusa (Tapa)', price: 8.00 },
+      { id: 't7', category: 'Tapas', name: 'Chocos', price: 8.50 },
+      { id: 't8', category: 'Tapas', name: 'Jamón', price: 8.50 },
+      { id: 't9', category: 'Tapas', name: 'Gambas Saladas', price: 9.50 },
+      { id: 't10', category: 'Tapas', name: 'Sepia a trozos', price: 15.00 },
+      { id: 't11', category: 'Tapas', name: 'Secreto Ibérico a trozos', price: 17.50 },
+
+      // TORRADAS
+      { id: 'to1', category: 'Torradas', name: 'Torrada de Queso', price: 10.00 },
+      { id: 'to2', category: 'Torradas', name: 'Torrada de Fuet', price: 10.00 },
+      { id: 'to3', category: 'Torradas', name: 'Torrada de Mortadela Catalana', price: 10.00 },
+      { id: 'to4', category: 'Torradas', name: 'Torrada de Pollo', price: 11.00 },
+      { id: 'to5', category: 'Torradas', name: 'Torrada de Lomo', price: 11.00 },
+      { id: 'to6', category: 'Torradas', name: 'Torrada de Panceta', price: 11.00 },
+      { id: 'to7', category: 'Torradas', name: 'Torrada de Tortilla', price: 10.00 },
+      { id: 'to8', category: 'Torradas', name: 'Torrada de Bacon', price: 11.00 },
+      { id: 'to9', category: 'Torradas', name: 'Torrada de Jamón', price: 10.00 },
+      { id: 'to10', category: 'Torradas', name: 'Torrada de Atún', price: 10.50 },
+      { id: 'to11', category: 'Torradas', name: 'Torrada 2 Pinchitos', price: 12.00 },
+      { id: 'to12', category: 'Torradas', name: 'Torrada de Anchoas', price: 11.50 },
+      { id: 'to13', category: 'Torradas', name: 'Torrada de Escalivada', price: 10.50 },
+
+      // PRIMEROS
+      { id: 'p1', category: 'Primeros', name: 'Ensalada Verde', price: 8.00 },
+      { id: 'p2', category: 'Primeros', name: 'Entremés (embutidos variados)', price: 12.50 },
+      { id: 'p3', category: 'Primeros', name: 'Ensaladilla Rusa (Plato)', price: 8.00 },
+      { id: 'p4', category: 'Primeros', name: 'Ensalada Catalana (con embutidos)', price: 12.00 },
+      { id: 'p5', category: 'Primeros', name: 'Espárragos Blancos con Jamón', price: 12.00 },
+      { id: 'p6', category: 'Primeros', name: 'Canelones', price: 12.50 },
+      { id: 'p7', category: 'Primeros', name: 'Parrillada de Verduras', price: 12.50 },
+
+      // PLATOS PARA NIÑOS
+      { id: 'n1', category: 'Platos para Niños', name: 'Canelones 2 unidades con patatas', price: 8.50 },
+      { id: 'n2', category: 'Platos para Niños', name: 'Pollo rebozado con patatas (Niños)', price: 9.50 },
+      { id: 'n3', category: 'Platos para Niños', name: 'Hamburguesa con patatas', price: 8.50 },
+      { id: 'n4', category: 'Platos para Niños', name: 'Lomo rebozado con patatas', price: 8.50 },
+      { id: 'n5', category: 'Platos para Niños', name: 'Nuggets pollo con patatas', price: 7.50 },
+      { id: 'n6', category: 'Platos para Niños', name: 'Salchichas con patatas', price: 8.50 },
+      { id: 'n7', category: 'Platos para Niños', name: 'Croquetas con patatas', price: 8.50 },
+
+      // CARNE A LA BRASA
+      { id: 'c1', category: 'Carne a la Brasa', name: 'Lomo con guarnición', price: 13.50 },
+      { id: 'c2', category: 'Carne a la Brasa', name: 'Panceta con guarnición', price: 13.50 },
+      { id: 'c3', category: 'Carne a la Brasa', name: 'Butifarra con guarnición', price: 14.00 },
+      { id: 'c4', category: 'Carne a la Brasa', name: '1/4 de Pollo con guarnición', price: 14.00 },
+      { id: 'c5', category: 'Carne a la Brasa', name: '2 Pinchos con guarnición', price: 15.50 },
+      { id: 'c6', category: 'Carne a la Brasa', name: 'Bistec de Ternera con guarnición', price: 16.00 },
+      { id: 'c7', category: 'Carne a la Brasa', name: 'Conejo al ajillo con patatas', price: 16.50 },
+      { id: 'c8', category: 'Carne a la Brasa', name: '1/2 Conejo con guarnición', price: 16.50 },
+      { id: 'c9', category: 'Carne a la Brasa', name: 'Cordero con guarnición', price: 20.50 },
+      { id: 'c10', category: 'Carne a la Brasa', name: 'Secreto Ibérico con guarnición', price: 24.00 },
+      { id: 'c11', category: 'Carne a la Brasa', name: 'Entrecot con guarnición', price: 23.00 },
+      { id: 'c12', category: 'Carne a la Brasa', name: 'Parrillada de Carne (para 2 personas)', price: 31.00 },
+      { id: 'c13', category: 'Carne a la Brasa', name: 'Chuletón (650-800g) con guarnición', price: 31.00 },
+      { id: 'c14', category: 'Carne a la Brasa', name: 'Pollo rebozado con guarnición', price: 15.50 },
+
+      // PESCADO
+      { id: 'pe1', category: 'Pescado', name: 'Calamares a la romana con guarnición', price: 13.50 },
+      { id: 'pe2', category: 'Pescado', name: 'Sepia con guarnición', price: 18.00 },
+      { id: 'pe3', category: 'Pescado', name: 'Chocos con guarnición', price: 17.50 },
+      { id: 'pe4', category: 'Pescado', name: 'Sepia y gambas a la plancha con guarnición', price: 22.00 },
+      { id: 'pe5', category: 'Pescado', name: 'Gambas a la plancha', price: 21.50 },
+      { id: 'pe6', category: 'Pescado', name: 'Combinado de pescado', price: 31.00 },
+      { id: 'pe7', category: 'Pescado', name: 'Cazón con guarnición', price: 17.50 },
+
+      // COMPLEMENTOS
+      { id: 'co1', category: 'Complementos', name: 'All i oli', price: 1.50 },
+      { id: 'co2', category: 'Complementos', name: 'Mayonesa', price: 1.50 },
+      { id: 'co3', category: 'Complementos', name: 'Salsa Bravas', price: 1.50 },
+      { id: 'co4', category: 'Complementos', name: 'Pan tostado (por persona)', price: 1.20 },
+      { id: 'co5', category: 'Complementos', name: 'Ensalada (por persona)', price: 3.50 },
+      { id: 'co6', category: 'Complementos', name: 'Salsa Roquefort o Pimienta Verde', price: 3.00 },
+
+      // BEBIDAS
+      { id: 'b1', category: 'Bebidas', name: 'Sangría de Vino Mediana 1L', price: 13.00 },
+      { id: 'b2', category: 'Bebidas', name: 'Sangría de Vino Grande 2L', price: 16.00 },
+      { id: 'b3', category: 'Bebidas', name: 'Sangría de Cava 2L', price: 17.00 },
+      { id: 'b4', category: 'Bebidas', name: 'Vino Tinto de la Casa', price: 9.50 },
+      { id: 'b5', category: 'Bebidas', name: 'Rioja Joven Faustino Rivero', price: 13.00 },
+      { id: 'b6', category: 'Bebidas', name: 'Rioja Crianza Marqués de Cáceres', price: 18.00 },
+      { id: 'b7', category: 'Bebidas', name: 'Vino Blanco de la Casa', price: 9.50 },
+      { id: 'b8', category: 'Bebidas', name: 'Verdejo Faustino Rivero', price: 12.00 },
+      { id: 'b9', category: 'Bebidas', name: 'Cava de la Casa Brut Nature', price: 13.00 },
+      { id: 'b10', category: 'Bebidas', name: 'Cava Anna de Codorníu Brut Nature', price: 18.00 },
+      { id: 'b11', category: 'Bebidas', name: 'Lambrusco Rosado', price: 10.50 }
+    ];
+
+    const CATEGORIES = [
+      'Todas',
+      'Tapas',
+      'Carne a la Brasa',
+      'Bebidas',
+      'Torradas',
+      'Primeros',
+      'Pescado',
+      'Complementos',
+      'Platos para Niños'
+    ];
+
+    // Complementos vinculables directamente dentro del modal de plato
+    const LINKABLE_COMPLEMENTS = [
+      { id: 'co6', name: 'Salsa Roquefort o Pimienta Verde', price: 3.00 },
+      { id: 'co1', name: 'All i oli', price: 1.50 },
+      { id: 'co2', name: 'Mayonesa', price: 1.50 },
+      { id: 'co3', name: 'Salsa Bravas', price: 1.50 },
+      { id: 'co4', name: 'Pan tostado (por persona)', price: 1.20 },
+      { id: 'co5', name: 'Ensalada (por persona)', price: 3.50 }
+    ];
+
+    // =========================================================================
+    // 2. ESTADO Y PERSISTENCIA EN LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'la_barbacoa_terrassa_36_cuenta_v1';
+
+    let appState = {
+      isDemo: false,
+      diners: [], // { id, name, paid }
+      orders: []  // { id, itemName, category, unitPrice, qty, extras: [{ name, price, qty }], dinerIds: [], timestamp }
+    };
+
+    let activeTab = 'carta';
+    let selectedCategory = 'Todas';
+    let expandedDinerId = null;
+    let appendTargetOrderId = null;
+
+    // Estado del modal de asignación / edición
+    let modalState = {
+      editOrderId: null,
+      itemName: '',
+      category: '',
+      unitPrice: 0,
+      qty: 1,
+      complementCounts: {}, // { co6: 1, ... }
+      customExtras: [],     // [{ name, price, qty }]
+      selectedDinerIds: new Set()
+    };
+
+    // =========================================================================
+    // 3. UTILIDADES Y DATOS DE EJEMPLO INICIALES
+    // =========================================================================
+    function generateId(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function formatEuro(amount) {
+      return (Number(amount) || 0).toLocaleString('es-ES', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }) + ' €';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2400);
+    }
+
+    function createInitialDemoState() {
+      const dAdrian = { id: 'demo_d_adrian', name: 'Adrián', paid: false };
+      const dRaul = { id: 'demo_d_raul', name: 'Raúl', paid: false };
+      const dIvan = { id: 'demo_d_ivan', name: 'Iván', paid: false };
+      const dPablo = { id: 'demo_d_pablo', name: 'Pablo', paid: false };
+
+      return {
+        isDemo: true,
+        diners: [dAdrian, dRaul, dIvan, dPablo],
+        orders: [
+          {
+            id: 'demo_o_1',
+            itemName: 'Secreto Ibérico con guarnición',
+            category: 'Carne a la Brasa',
+            unitPrice: 24.00,
+            qty: 1,
+            extras: [],
+            dinerIds: [dAdrian.id],
+            timestamp: Date.now() - 300000
+          },
+          {
+            id: 'demo_o_2',
+            itemName: 'Patatas Bravas',
+            category: 'Tapas',
+            unitPrice: 7.50,
+            qty: 1,
+            extras: [],
+            dinerIds: [dAdrian.id, dRaul.id, dIvan.id],
+            timestamp: Date.now() - 200000
+          },
+          {
+            id: 'demo_o_3',
+            itemName: 'Sangría de Vino Grande 2L',
+            category: 'Bebidas',
+            unitPrice: 16.00,
+            qty: 2,
+            extras: [],
+            dinerIds: [dAdrian.id, dRaul.id, dPablo.id],
+            timestamp: Date.now() - 100000
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.diners) && Array.isArray(parsed.orders)) {
+            parsed.orders = parsed.orders.map(o => ({
+              ...o,
+              extras: Array.isArray(o.extras) ? o.extras : []
+            }));
+            appState = parsed;
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('Error cargando localStorage:', err);
+      }
+      appState = createInitialDemoState();
+      saveState(false);
+    }
+
+    function saveState(refresh = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.error('Error guardando en localStorage:', err);
+      }
+      if (refresh) updateAllUI();
+    }
+
+    function clearDemoData() {
+      appState = {
+        isDemo: false,
+        diners: [],
+        orders: []
+      };
+      expandedDinerId = null;
+      saveState();
+      showToast('✨ Ejemplo borrado. ¡Listo para apuntar la cena!');
+    }
+
+    // =========================================================================
+    // 4. CÁLCULOS FINANCIEROS DE PEDIDOS Y COMENSALES
+    // =========================================================================
+    function getOrderExtrasTotal(order) {
+      return (order.extras || []).reduce((sum, ex) => sum + (Number(ex.price) * (Number(ex.qty) || 1)), 0);
+    }
+
+    function getOrderTotal(order) {
+      return (Number(order.unitPrice) * (Number(order.qty) || 1)) + getOrderExtrasTotal(order);
+    }
+
+    function getDinerBreakdown(dinerId) {
+      let total = 0;
+      const lines = [];
+
+      appState.orders.forEach(order => {
+        if (!Array.isArray(order.dinerIds) || !order.dinerIds.includes(dinerId)) return;
+        const count = order.dinerIds.length;
+        const orderTotal = getOrderTotal(order);
+        const share = orderTotal / count;
+        total += share;
+
+        const sharedNames = order.dinerIds
+          .filter(id => id !== dinerId)
+          .map(id => appState.diners.find(d => d.id === id)?.name || 'Otro');
+
+        lines.push({
+          orderId: order.id,
+          itemName: order.itemName,
+          qty: order.qty,
+          extras: order.extras || [],
+          orderTotal,
+          share,
+          count,
+          sharedNames
+        });
+      });
+
+      return { total, lines };
+    }
+
+    // =========================================================================
+    // 5. NAVEGACIÓN ENTRE PESTAÑAS INFERIORES
+    // =========================================================================
+    function switchTab(tabName) {
+      activeTab = tabName;
+      ['carta', 'comensales', 'ticket'].forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const btnEl = document.getElementById(`navBtn-${t}`);
+        if (t === tabName) {
+          viewEl.classList.remove('hidden');
+          btnEl.className = 'py-2.5 px-2 rounded-xl flex flex-col items-center justify-center gap-0.5 bg-orange-50 text-orange-700 font-extrabold transition';
+        } else {
+          viewEl.classList.add('hidden');
+          btnEl.className = 'py-2.5 px-2 rounded-xl flex flex-col items-center justify-center gap-0.5 text-stone-500 hover:text-stone-900 font-bold transition';
+        }
+      });
+      updateAllUI();
+    }
+
+    // =========================================================================
+    // 6. VISTA 1: CARTA Y PEDIR
+    // =========================================================================
+    function renderCategoryPills() {
+      const container = document.getElementById('categoryPills');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const active = cat === selectedCategory;
+        return `
+          <button onclick="selectCategory('${escapeHtml(cat)}')"
+            class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+              active
+                ? 'bg-orange-700 text-white shadow-xs'
+                : 'bg-white text-stone-700 border border-stone-200 hover:border-orange-300'
+            }">
+            ${escapeHtml(cat)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategoryPills();
+      renderMenu();
+    }
+
+    function clearMenuSearch() {
+      document.getElementById('menuSearchInput').value = '';
+      renderMenu();
+    }
+
+    function renderMenu() {
+      const input = document.getElementById('menuSearchInput');
+      const query = input.value.trim().toLowerCase();
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', query.length === 0);
+
+      const filtered = MENU_ITEMS.filter(item => {
+        const matchCat = selectedCategory === 'Todas' || item.category === selectedCategory;
+        const matchQuery = !query || item.name.toLowerCase().includes(query) || item.category.toLowerCase().includes(query);
+        return matchCat && matchQuery;
+      });
+
+      const grid = document.getElementById('menuItemsGrid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl p-6 text-center border border-stone-200 space-y-2">
+            <p class="text-sm font-bold text-stone-700">No hay platos con "${escapeHtml(query)}"</p>
+            <button onclick="openCustomItemModal()" class="text-xs font-extrabold text-orange-700 underline">+ Añadir como extra / bebida suelta</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => `
+        <button onclick="openAssignModal('${escapeHtml(item.name)}', '${escapeHtml(item.category)}', ${item.price})"
+          class="bg-white hover:bg-orange-50/50 active:scale-[0.99] transition text-left p-3.5 rounded-2xl border border-stone-200 shadow-2xs flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">${escapeHtml(item.category)}</span>
+            <span class="font-bold text-sm text-stone-900 block leading-snug mt-0.5">${escapeHtml(item.name)}</span>
+          </div>
+          <div class="shrink-0 flex items-center gap-2">
+            <span class="font-extrabold text-sm text-orange-800 bg-orange-100/80 px-2.5 py-1.5 rounded-xl">
+              ${formatEuro(item.price)}
+            </span>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 7. MODAL DE ASIGNACIÓN / EDICIÓN DE PEDIDO
+    // =========================================================================
+    function openAssignModal(itemName, category, unitPrice, existingOrder = null) {
+      modalState = {
+        editOrderId: existingOrder ? existingOrder.id : null,
+        itemName,
+        category,
+        unitPrice: Number(unitPrice),
+        qty: existingOrder ? Number(existingOrder.qty) : 1,
+        complementCounts: {},
+        customExtras: [],
+        selectedDinerIds: new Set(existingOrder ? existingOrder.dinerIds : [])
+      };
+
+      // Si estamos editando un pedido existente, reconstruir sus extras
+      if (existingOrder && Array.isArray(existingOrder.extras)) {
+        existingOrder.extras.forEach(ex => {
+          const foundComp = LINKABLE_COMPLEMENTS.find(c => c.name === ex.name && Math.abs(c.price - ex.price) < 0.01);
+          if (foundComp) {
+            modalState.complementCounts[foundComp.id] = (modalState.complementCounts[foundComp.id] || 0) + (ex.qty || 1);
+          } else {
+            modalState.customExtras.push({ name: ex.name, price: Number(ex.price), qty: Number(ex.qty) || 1 });
+          }
+        });
+      }
+
+      document.getElementById('modalItemCategory').textContent = category;
+      document.getElementById('modalItemName').textContent = itemName;
+      document.getElementById('modalItemUnitPrice').textContent = formatEuro(unitPrice);
+      document.getElementById('modalDinerSearch').value = '';
+      document.getElementById('modalCustomExtraName').value = '';
+      document.getElementById('modalCustomExtraPrice').value = '';
+      document.getElementById('modalQuickNewDinerBox').classList.add('hidden');
+      document.getElementById('confirmAssignBtn').textContent = existingOrder ? 'Guardar cambios' : 'Añadir a la cuenta';
+
+      renderModalComplements();
+      renderModalCustomExtras();
+      renderModalDiners();
+      updateModalSummary();
+
+      document.getElementById('assignModal').classList.remove('hidden');
+    }
+
+    function closeAssignModal() {
+      document.getElementById('assignModal').classList.add('hidden');
+    }
+
+    function changeModalQty(delta) {
+      modalState.qty = Math.max(1, modalState.qty + delta);
+      updateModalSummary();
+    }
+
+    function renderModalComplements() {
+      const container = document.getElementById('modalComplementsGrid');
+      container.innerHTML = LINKABLE_COMPLEMENTS.map(comp => {
+        const count = modalState.complementCounts[comp.id] || 0;
+        return `
+          <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border ${count > 0 ? 'border-orange-400 bg-orange-50/40' : 'border-orange-100'}">
+            <div class="min-w-0 pr-2">
+              <span class="text-xs font-bold text-stone-800 block truncate">${escapeHtml(comp.name)}</span>
+              <span class="text-[11px] font-semibold text-orange-700">+${formatEuro(comp.price)}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="changeModalComplement('${comp.id}', -1)" class="w-7 h-7 rounded-lg bg-stone-100 hover:bg-stone-200 font-extrabold text-sm text-stone-700">−</button>
+              <span class="text-xs font-extrabold w-4 text-center">${count}</span>
+              <button type="button" onclick="changeModalComplement('${comp.id}', 1)" class="w-7 h-7 rounded-lg bg-orange-700 text-white font-extrabold text-sm">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function changeModalComplement(compId, delta) {
+      const current = modalState.complementCounts[compId] || 0;
+      const next = Math.max(0, current + delta);
+      if (next === 0) {
+        delete modalState.complementCounts[compId];
+      } else {
+        modalState.complementCounts[compId] = next;
+      }
+      renderModalComplements();
+      updateModalSummary();
+    }
+
+    function addModalCustomExtra() {
+      const nameEl = document.getElementById('modalCustomExtraName');
+      const priceEl = document.getElementById('modalCustomExtraPrice');
+      const name = nameEl.value.trim();
+      const price = parseFloat(priceEl.value);
+
+      if (!name) {
+        showToast('Escribe el nombre del extra');
+        return;
+      }
+      if (isNaN(price) || price < 0) {
+        showToast('Escribe un precio válido');
+        return;
+      }
+
+      modalState.customExtras.push({ name, price, qty: 1 });
+      nameEl.value = '';
+      priceEl.value = '';
+      renderModalCustomExtras();
+      updateModalSummary();
+    }
+
+    function removeModalCustomExtra(index) {
+      modalState.customExtras.splice(index, 1);
+      renderModalCustomExtras();
+      updateModalSummary();
+    }
+
+    function renderModalCustomExtras() {
+      const box = document.getElementById('modalCustomExtrasChips');
+      if (modalState.customExtras.length === 0) {
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = modalState.customExtras.map((ex, idx) => `
+        <span class="inline-flex items-center gap-1.5 bg-white border border-orange-300 text-orange-950 text-[11px] font-bold px-2.5 py-1 rounded-lg">
+          <span>${escapeHtml(ex.name)} (+${formatEuro(ex.price)})</span>
+          <button type="button" onclick="removeModalCustomExtra(${idx})" class="text-rose-600 font-extrabold">✕</button>
+        </span>
+      `).join('');
+    }
+
+    function getModalCalculatedTotal() {
+      let total = modalState.unitPrice * modalState.qty;
+      Object.entries(modalState.complementCounts).forEach(([compId, qty]) => {
+        const comp = LINKABLE_COMPLEMENTS.find(c => c.id === compId);
+        if (comp && qty > 0) total += comp.price * qty;
+      });
+      modalState.customExtras.forEach(ex => {
+        total += ex.price * (ex.qty || 1);
+      });
+      return total;
+    }
+
+    function toggleQuickNewDinerInModal() {
+      const box = document.getElementById('modalQuickNewDinerBox');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        document.getElementById('modalQuickNewDinerInput').focus();
+      }
+    }
+
+    function createQuickNewDinerInModal() {
+      const input = document.getElementById('modalQuickNewDinerInput');
+      const name = input.value.trim();
+      if (!name) return;
+
+      let diner = appState.diners.find(d => d.name.toLowerCase() === name.toLowerCase());
+      if (!diner) {
+        diner = { id: generateId('d'), name, paid: false };
+        appState.diners.push(diner);
+        saveState(false);
+      }
+      modalState.selectedDinerIds.add(diner.id);
+      input.value = '';
+      document.getElementById('modalQuickNewDinerBox').classList.add('hidden');
+      renderModalDiners();
+      updateModalSummary();
+      updateAllUI();
+    }
+
+    function renderModalDiners() {
+      document.getElementById('modalAllDinersCount').textContent = appState.diners.length;
+      const query = document.getElementById('modalDinerSearch').value.trim().toLowerCase();
+      const grid = document.getElementById('modalDinersGrid');
+
+      const filtered = appState.diners.filter(d => !query || d.name.toLowerCase().includes(query));
+
+      if (appState.diners.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-4 text-xs text-stone-500 bg-stone-50 rounded-xl border border-dashed border-stone-300">
+            No hay comensales aún. Pulsa <strong>+ Nuevo</strong> arriba o pega la lista en la pestaña Comensales.
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(diner => {
+        const selected = modalState.selectedDinerIds.has(diner.id);
+        return `
+          <button type="button" onclick="toggleModalDiner('${diner.id}')"
+            class="px-3 py-2.5 rounded-xl text-xs font-bold text-left truncate border transition flex items-center justify-between gap-1.5 ${
+              selected
+                ? 'bg-orange-700 text-white border-orange-700 shadow-2xs'
+                : 'bg-white text-stone-800 border-stone-200 hover:border-orange-300'
+            }">
+            <span class="truncate">${escapeHtml(diner.name)}</span>
+            <span class="shrink-0 text-[11px]">${selected ? '✓' : '+'}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleModalDiner(dinerId) {
+      if (modalState.selectedDinerIds.has(dinerId)) {
+        modalState.selectedDinerIds.delete(dinerId);
+      } else {
+        modalState.selectedDinerIds.add(dinerId);
+      }
+      renderModalDiners();
+      updateModalSummary();
+    }
+
+    function selectAllModalDiners(selectAll) {
+      if (selectAll) {
+        appState.diners.forEach(d => modalState.selectedDinerIds.add(d.id));
+      } else {
+        modalState.selectedDinerIds.clear();
+      }
+      renderModalDiners();
+      updateModalSummary();
+    }
+
+    function updateModalSummary() {
+      document.getElementById('modalQtyDisplay').textContent = modalState.qty;
+      const total = getModalCalculatedTotal();
+      document.getElementById('modalTotalDisplay').textContent = formatEuro(total);
+
+      const count = modalState.selectedDinerIds.size;
+      const summaryEl = document.getElementById('modalSplitSummary');
+      const confirmBtn = document.getElementById('confirmAssignBtn');
+
+      if (count === 0) {
+        confirmBtn.disabled = true;
+        summaryEl.className = 'bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs text-amber-900 font-semibold';
+        summaryEl.textContent = 'Selecciona al menos 1 persona arriba para asignar el pedido.';
+        return;
+      }
+
+      confirmBtn.disabled = false;
+      const perPerson = total / count;
+      const names = Array.from(modalState.selectedDinerIds)
+        .map(id => appState.diners.find(d => d.id === id)?.name)
+        .filter(Boolean);
+
+      summaryEl.className = 'bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-950';
+      if (count === 1) {
+        summaryEl.innerHTML = `👤 Pago individual para <strong>${escapeHtml(names[0])}</strong>: <strong>${formatEuro(total)}</strong>`;
+      } else {
+        summaryEl.innerHTML = `👥 Compartido entre <strong>${count} personas</strong> (${escapeHtml(names.join(', '))}): <strong>${formatEuro(perPerson)} por cabeza</strong>`;
+      }
+    }
+
+    function confirmAssignOrder() {
+      const dinerIds = Array.from(modalState.selectedDinerIds);
+      if (dinerIds.length === 0) return;
+
+      // Construir lista final de extras vinculados
+      const extras = [];
+      Object.entries(modalState.complementCounts).forEach(([compId, qty]) => {
+        const comp = LINKABLE_COMPLEMENTS.find(c => c.id === compId);
+        if (comp && qty > 0) {
+          extras.push({ name: comp.name, price: comp.price, qty });
+        }
+      });
+      modalState.customExtras.forEach(ex => {
+        extras.push({ name: ex.name, price: ex.price, qty: ex.qty || 1 });
+      });
+
+      if (modalState.editOrderId) {
+        const idx = appState.orders.findIndex(o => o.id === modalState.editOrderId);
+        if (idx !== -1) {
+          appState.orders[idx] = {
+            ...appState.orders[idx],
+            qty: modalState.qty,
+            extras,
+            dinerIds
+          };
+        }
+        showToast('✅ Pedido actualizado');
+      } else {
+        appState.orders.push({
+          id: generateId('ord'),
+          itemName: modalState.itemName,
+          category: modalState.category,
+          unitPrice: modalState.unitPrice,
+          qty: modalState.qty,
+          extras,
+          dinerIds,
+          timestamp: Date.now()
+        });
+        showToast(`✅ ${modalState.qty}× ${modalState.itemName} añadido`);
+      }
+
+      closeAssignModal();
+      saveState();
+    }
+
+    // =========================================================================
+    // 8. AÑADIR EXTRA A POSTERIORI A UN PEDIDO EXISTENTE
+    // =========================================================================
+    function openAppendExtraModal(orderId) {
+      const order = appState.orders.find(o => o.id === orderId);
+      if (!order) return;
+      appendTargetOrderId = orderId;
+
+      const names = order.dinerIds
+        .map(id => appState.diners.find(d => d.id === id)?.name)
+        .filter(Boolean)
+        .join(', ');
+
+      document.getElementById('appendExtraTitle').textContent = `${order.qty}× ${order.itemName}`;
+      document.getElementById('appendExtraSubtitle').textContent = `Pagado por: ${names}`;
+      document.getElementById('appendCustomName').value = '';
+      document.getElementById('appendCustomPrice').value = '';
+
+      const list = document.getElementById('appendComplementsList');
+      list.innerHTML = LINKABLE_COMPLEMENTS.map(comp => `
+        <button type="button" onclick="appendComplementToOrder('${comp.id}')"
+          class="w-full flex items-center justify-between bg-stone-50 hover:bg-orange-50 active:scale-[0.99] transition px-3.5 py-2.5 rounded-xl border border-stone-200 text-left">
+          <span class="text-xs font-bold text-stone-800">${escapeHtml(comp.name)}</span>
+          <span class="text-xs font-extrabold text-orange-700 bg-orange-100 px-2 py-0.5 rounded-lg">+${formatEuro(comp.price)}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('appendExtraModal').classList.remove('hidden');
+    }
+
+    function closeAppendExtraModal() {
+      appendTargetOrderId = null;
+      document.getElementById('appendExtraModal').classList.add('hidden');
+    }
+
+    function appendComplementToOrder(compId) {
+      const order = appState.orders.find(o => o.id === appendTargetOrderId);
+      const comp = LINKABLE_COMPLEMENTS.find(c => c.id === compId);
+      if (!order || !comp) return;
+
+      const existing = order.extras.find(e => e.name === comp.name && Math.abs(e.price - comp.price) < 0.01);
+      if (existing) {
+        existing.qty = (existing.qty || 1) + 1;
+      } else {
+        order.extras.push({ name: comp.name, price: comp.price, qty: 1 });
+      }
+      saveState();
+      showToast(`+ ${comp.name} añadido`);
+    }
+
+    function confirmAppendCustomExtra() {
+      const order = appState.orders.find(o => o.id === appendTargetOrderId);
+      if (!order) return;
+
+      const name = document.getElementById('appendCustomName').value.trim();
+      const price = parseFloat(document.getElementById('appendCustomPrice').value);
+
+      if (!name) {
+        showToast('Escribe el nombre del extra');
+        return;
+      }
+      if (isNaN(price) || price < 0) {
+        showToast('Introduce un precio válido');
+        return;
+      }
+
+      order.extras.push({ name, price, qty: 1 });
+      document.getElementById('appendCustomName').value = '';
+      document.getElementById('appendCustomPrice').value = '';
+      saveState();
+      showToast(`+ ${name} añadido`);
+    }
+
+    // =========================================================================
+    // 9. EXTRA / BEBIDA SUELTA FUERA DE CARTA
+    // =========================================================================
+    function openCustomItemModal() {
+      document.getElementById('customItemNameInput').value = '';
+      document.getElementById('customItemPriceInput').value = '';
+      document.getElementById('customItemModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('customItemNameInput').focus(), 80);
+    }
+
+    function closeCustomItemModal() {
+      document.getElementById('customItemModal').classList.add('hidden');
+    }
+
+    function proceedCustomItem() {
+      const name = document.getElementById('customItemNameInput').value.trim();
+      const price = parseFloat(document.getElementById('customItemPriceInput').value);
+
+      if (!name) {
+        showToast('Escribe el nombre del producto');
+        return;
+      }
+      if (isNaN(price) || price < 0) {
+        showToast('Introduce un precio válido');
+        return;
+      }
+
+      closeCustomItemModal();
+      openAssignModal(name, 'Extra / Fuera de carta', price);
+    }
+
+    // =========================================================================
+    // 10. VISTA 2: COMENSALES (ALTA, PEGAR LISTA, DESGLOSE, WHATSAPP)
+    // =========================================================================
+    function handleAddSingleDiner(event) {
+      event.preventDefault();
+      const input = document.getElementById('singleDinerInput');
+      const name = input.value.trim();
+      if (!name) return;
+
+      if (appState.diners.some(d => d.name.toLowerCase() === name.toLowerCase())) {
+        showToast('Ese nombre ya está en la lista');
+        return;
+      }
+
+      appState.diners.push({ id: generateId('d'), name, paid: false });
+      input.value = '';
+      saveState();
+      showToast(`👤 ${name} añadido`);
+    }
+
+    function openBulkModal() {
+      document.getElementById('bulkNamesTextarea').value = '';
+      document.getElementById('bulkModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('bulkNamesTextarea').focus(), 80);
+    }
+
+    function closeBulkModal() {
+      document.getElementById('bulkModal').classList.add('hidden');
+    }
+
+    function confirmBulkAdd() {
+      const raw = document.getElementById('bulkNamesTextarea').value;
+      const names = raw
+        .split(/[\n,;]+/)
+        .map(s => s.replace(/^[\d\.\-\)\s]+/, '').trim())
+        .filter(Boolean);
+
+      if (names.length === 0) {
+        showToast('Pega al menos un nombre');
+        return;
+      }
+
+      let added = 0;
+      names.forEach(name => {
+        if (!appState.diners.some(d => d.name.toLowerCase() === name.toLowerCase())) {
+          appState.diners.push({ id: generateId('d'), name, paid: false });
+          added++;
+        }
+      });
+
+      closeBulkModal();
+      saveState();
+      showToast(`✅ ${added} comensales importados`);
+    }
+
+    function toggleDinerPaid(dinerId, event) {
+      if (event) event.stopPropagation();
+      const diner = appState.diners.find(d => d.id === dinerId);
+      if (!diner) return;
+      diner.paid = !diner.paid;
+      saveState();
+      showToast(diner.paid ? `✅ ${diner.name} marcado como PAGADO` : `⏳ ${diner.name} marcado como PENDIENTE`);
+    }
+
+    function toggleExpandDiner(dinerId) {
+      expandedDinerId = expandedDinerId === dinerId ? null : dinerId;
+      renderDiners();
+    }
+
+    function removeDinerFromOrder(dinerId, orderId) {
+      const idx = appState.orders.findIndex(o => o.id === orderId);
+      if (idx === -1) return;
+      const order = appState.orders[idx];
+      order.dinerIds = order.dinerIds.filter(id => id !== dinerId);
+      if (order.dinerIds.length === 0) {
+        appState.orders.splice(idx, 1);
+      }
+      saveState();
+      showToast('Línea eliminada de su cuenta');
+    }
+
+    function deleteDiner(dinerId) {
+      const diner = appState.diners.find(d => d.id === dinerId);
+      if (!diner) return;
+
+      appState.diners = appState.diners.filter(d => d.id !== dinerId);
+      appState.orders = appState.orders
+        .map(o => ({ ...o, dinerIds: o.dinerIds.filter(id => id !== dinerId) }))
+        .filter(o => o.dinerIds.length > 0);
+
+      if (expandedDinerId === dinerId) expandedDinerId = null;
+      saveState();
+      showToast(`Comensal ${diner.name} eliminado`);
+    }
+
+    function renderDiners() {
+      const query = document.getElementById('dinerSearchInput').value.trim().toLowerCase();
+      const filter = document.getElementById('dinerFilterSelect').value;
+      const container = document.getElementById('dinersListContainer');
+
+      const filtered = appState.diners.filter(d => {
+        const matchName = !query || d.name.toLowerCase().includes(query);
+        const matchStatus =
+          filter === 'all' ||
+          (filter === 'paid' && d.paid) ||
+          (filter === 'unpaid' && !d.paid);
+        return matchName && matchStatus;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-6 text-center border border-stone-200 text-xs text-stone-500">
+            No hay comensales que mostrar con este filtro.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(diner => {
+        const { total, lines } = getDinerBreakdown(diner.id);
+        const isExpanded = expandedDinerId === diner.id;
+
+        const breakdownHtml = lines.length === 0
+          ? `<p class="text-xs text-stone-400 italic py-2">Aún no tiene platos ni bebidas apuntados.</p>`
+          : lines.map(line => {
+              const extrasText = line.extras.length > 0
+                ? `<span class="block text-[11px] text-orange-700 font-medium">+ ${line.extras.map(e => `${e.qty > 1 ? e.qty + '× ' : ''}${escapeHtml(e.name)}`).join(', ')}</span>`
+                : '';
+
+              const shareTag = line.count > 1
+                ? `<span class="inline-block text-[10px] font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded-md">Compartido 1/${line.count} con ${escapeHtml(line.sharedNames.join(', '))}</span>`
+                : `<span class="inline-block text-[10px] font-bold bg-stone-100 text-stone-600 px-1.5 py-0.5 rounded-md">Individual</span>`;
+
+              return `
+                <div class="py-2.5 border-b border-stone-100 last:border-b-0 flex items-start justify-between gap-2">
+                  <div class="min-w-0 space-y-1">
+                    <span class="text-xs font-bold text-stone-800 block">${line.qty}× ${escapeHtml(line.itemName)}</span>
+                    ${extrasText}
+                    <div>${shareTag}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="text-xs font-extrabold text-stone-900">${formatEuro(line.share)}</span>
+                    <button type="button" onclick="openAppendExtraModal('${line.orderId}')" class="text-[10px] font-extrabold bg-orange-100 text-orange-800 hover:bg-orange-200 px-2 py-1 rounded-lg">
+                      + Extra
+                    </button>
+                    <button type="button" onclick="removeDinerFromOrder('${diner.id}', '${line.orderId}')" title="Quitar de este plato" class="text-stone-400 hover:text-rose-600 p-1 text-xs font-bold">
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+        return `
+          <div class="bg-white rounded-2xl border ${diner.paid ? 'border-emerald-300 bg-emerald-50/20' : 'border-stone-200'} shadow-2xs overflow-hidden">
+            <!-- Cabecera tarjeta comensal -->
+            <div onclick="toggleExpandDiner('${diner.id}')" class="p-3.5 flex items-center justify-between gap-2 cursor-pointer">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-xl font-extrabold text-xs flex items-center justify-center shrink-0 ${
+                  diner.paid ? 'bg-emerald-100 text-emerald-800' : 'bg-orange-100 text-orange-800'
+                }">
+                  ${escapeHtml(diner.name.slice(0, 2).toUpperCase())}
+                </div>
+                <div class="min-w-0">
+                  <span class="font-extrabold text-sm text-stone-900 block truncate">${escapeHtml(diner.name)}</span>
+                  <span class="text-[11px] text-stone-500 block">${lines.length} ${lines.length === 1 ? 'concepto' : 'conceptos'} · Pulsa para desglose</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-extrabold text-base text-stone-900">${formatEuro(total)}</span>
+                <button type="button" onclick="toggleDinerPaid('${diner.id}', event)"
+                  class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold transition ${
+                    diner.paid
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-stone-100 text-stone-700 hover:bg-amber-100 hover:text-amber-900'
+                  }">
+                  ${diner.paid ? '✅ Pagado' : '⏳ Pendiente'}
+                </button>
+              </div>
+            </div>
+
+            <!-- Desplegable con desglose individual -->
+            ${isExpanded ? `
+              <div class="px-4 pb-4 pt-2 border-t border-stone-100 bg-stone-50/60 space-y-3">
+                <div>${breakdownHtml}</div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <button type="button" onclick="openIndividualWhatsAppModal('${diner.id}')"
+                    class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-2xs">
+                    📋 Copiar ticket individual
+                  </button>
+                  <button type="button" onclick="deleteDiner('${diner.id}')"
+                    class="py-2.5 px-3 rounded-xl bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 font-bold text-xs">
+                    Eliminar persona
+                  </button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 11. VISTA 3: TICKET MESA (CRONOLÓGICO Y POR CATEGORÍAS)
+    // =========================================================================
+    function editOrder(orderId) {
+      const order = appState.orders.find(o => o.id === orderId);
+      if (!order) return;
+      openAssignModal(order.itemName, order.category, order.unitPrice, order);
+    }
+
+    function deleteOrder(orderId) {
+      appState.orders = appState.orders.filter(o => o.id !== orderId);
+      saveState();
+      showToast('Línea eliminada del ticket');
+    }
+
+    function renderTicketView() {
+      const container = document.getElementById('ordersListContainer');
+      const catList = document.getElementById('categorySummaryList');
+
+      if (appState.orders.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-6 text-center border border-stone-200 text-xs text-stone-500">
+            Aún no hay pedidos apuntados en la mesa.
+          </div>
+        `;
+        catList.innerHTML = `<p class="text-stone-400 italic">Sin consumiciones aún.</p>`;
+        return;
+      }
+
+      // Listado cronológico (más reciente arriba)
+      const ordered = [...appState.orders].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+      container.innerHTML = ordered.map(order => {
+        const lineTotal = getOrderTotal(order);
+        const dinersNames = order.dinerIds
+          .map(id => appState.diners.find(d => d.id === id)?.name)
+          .filter(Boolean);
+
+        const extrasHtml = (order.extras && order.extras.length > 0)
+          ? `<div class="text-[11px] text-orange-700 font-semibold">+ Extras: ${order.extras.map(e => `${e.qty > 1 ? e.qty + '× ' : ''}${escapeHtml(e.name)} (${formatEuro(e.price * (e.qty || 1))})`).join(', ')}</div>`
+          : '';
+
+        return `
+          <div class="bg-white p-3.5 rounded-2xl border border-stone-200 shadow-2xs space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">${escapeHtml(order.category)}</span>
+                <span class="font-extrabold text-sm text-stone-900 block">${order.qty}× ${escapeHtml(order.itemName)}</span>
+                ${extrasHtml}
+              </div>
+              <span class="font-extrabold text-sm text-orange-800 bg-orange-50 px-2.5 py-1 rounded-xl shrink-0">
+                ${formatEuro(lineTotal)}
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-stone-100">
+              <span class="text-[11px] text-stone-600 truncate">
+                👥 ${escapeHtml(dinersNames.join(', '))}
+                ${dinersNames.length > 1 ? `(${formatEuro(lineTotal / dinersNames.length)} c/u)` : ''}
+              </span>
+
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="openAppendExtraModal('${order.id}')" class="text-[11px] font-extrabold bg-orange-100 text-orange-800 hover:bg-orange-200 px-2 py-1 rounded-lg">
+                  + Extra
+                </button>
+                <button type="button" onclick="editOrder('${order.id}')" title="Editar" class="p-1.5 text-stone-500 hover:text-stone-900 text-xs font-bold">
+                  ✎
+                </button>
+                <button type="button" onclick="deleteOrder('${order.id}')" title="Borrar" class="p-1.5 text-stone-400 hover:text-rose-600 text-xs font-bold">
+                  ✕
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Resumen por categorías
+      const catTotals = {};
+      appState.orders.forEach(order => {
+        const cat = order.category || 'Otros';
+        catTotals[cat] = (catTotals[cat] || 0) + getOrderTotal(order);
+      });
+
+      catList.innerHTML = Object.entries(catTotals)
+        .sort((a, b) => b[1] - a[1])
+        .map(([cat, sum]) => `
+          <div class="flex items-center justify-between py-1 border-b border-stone-100 last:border-b-0">
+            <span class="font-semibold text-stone-700">${escapeHtml(cat)}</span>
+            <span class="font-extrabold text-stone-900">${formatEuro(sum)}</span>
+          </div>
+        `).join('');
+    }
+
+    // =========================================================================
+    // 12. MODALES DE WHATSAPP, BACKUP JSON Y REINICIO
+    // =========================================================================
+    function openWhatsAppModal() {
+      let totalMesa = 0;
+      const lines = [
+        '🔥 *CUENTA CENA LA BARBACOA*',
+        '📍 C/ Palencia 9 · Terrassa',
+        '────────────────────'
+      ];
+
+      appState.diners.forEach(diner => {
+        const { total } = getDinerBreakdown(diner.id);
+        totalMesa += total;
+        const statusIcon = diner.paid ? '✅' : '⏳';
+        lines.push(`${statusIcon} *${diner.name}:* ${formatEuro(total)}`);
+      });
+
+      lines.push('────────────────────');
+      lines.push(`💰 *TOTAL MESA: ${formatEuro(totalMesa)}*`);
+
+      document.getElementById('whatsappModalTitle').textContent = 'Resumen completo para WhatsApp';
+      document.getElementById('whatsappPreviewText').value = lines.join('\n');
+      document.getElementById('whatsappModal').classList.remove('hidden');
+    }
+
+    function openIndividualWhatsAppModal(dinerId) {
+      const diner = appState.diners.find(d => d.id === dinerId);
+      if (!diner) return;
+      const { total, lines } = getDinerBreakdown(dinerId);
+
+      const textLines = [
+        `🔥 *Ticket La Barbacoa · ${diner.name}*`,
+        '────────────────────'
+      ];
+
+      if (lines.length === 0) {
+        textLines.push('Sin consumiciones apuntadas.');
+      } else {
+        lines.forEach(l => {
+          const shareInfo = l.count > 1 ? ` (1/${l.count} compartido)` : '';
+          textLines.push(`• ${l.qty}× ${l.itemName}${shareInfo}: *${formatEuro(l.share)}*`);
+          if (l.extras.length > 0) {
+            textLines.push(`   ↳ Extras: ${l.extras.map(e => e.name).join(', ')}`);
+          }
+        });
+      }
+
+      textLines.push('────────────────────');
+      textLines.push(`💳 *TOTAL A PAGAR: ${formatEuro(total)}*`);
+      textLines.push(diner.paid ? 'Estado: ✅ Pagado' : 'Estado: ⏳ Pendiente de Bizum');
+
+      document.getElementById('whatsappModalTitle').textContent = `Ticket de ${diner.name}`;
+      document.getElementById('whatsappPreviewText').value = textLines.join('\n');
+      document.getElementById('whatsappModal').classList.remove('hidden');
+    }
+
+    function closeWhatsAppModal() {
+      document.getElementById('whatsappModal').classList.add('hidden');
+    }
+
+    function copyTextFromTextarea(textareaId) {
+      const el = document.getElementById(textareaId);
+      el.select();
+      el.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('📋 ¡Copiado al portapapeles!');
+      } catch (err) {
+        showToast('No se pudo copiar automáticamente, selecciona el texto');
+      }
+    }
+
+    function openBackupModal() {
+      document.getElementById('backupExportText').value = JSON.stringify(appState);
+      document.getElementById('backupImportText').value = '';
+      document.getElementById('backupModal').classList.remove('hidden');
+    }
+
+    function closeBackupModal() {
+      document.getElementById('backupModal').classList.add('hidden');
+    }
+
+    function importBackupJson() {
+      const raw = document.getElementById('backupImportText').value.trim();
+      if (!raw) {
+        showToast('Pega primero el código JSON');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.diners) || !Array.isArray(parsed.orders)) {
+          throw new Error('Formato inválido');
+        }
+        appState = {
+          isDemo: Boolean(parsed.isDemo),
+          diners: parsed.diners,
+          orders: parsed.orders.map(o => ({
+            ...o,
+            extras: Array.isArray(o.extras) ? o.extras : []
+          }))
+        };
+        expandedDinerId = null;
+        saveState();
+        closeBackupModal();
+        showToast('✅ Copia de seguridad restaurada');
+      } catch (err) {
+        showToast('⚠️ El código JSON no es válido');
+      }
+    }
+
+    function openResetModal() {
+      document.getElementById('resetModal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('resetModal').classList.add('hidden');
+    }
+
+    function confirmResetAll() {
+      appState = {
+        isDemo: false,
+        diners: [],
+        orders: []
+      };
+      expandedDinerId = null;
+      saveState();
+      closeResetModal();
+      showToast('🗑️ Cuenta reiniciada por completo');
+    }
+
+    // =========================================================================
+    // 13. ACTUALIZACIÓN GLOBAL DE LA INTERFAZ
+    // =========================================================================
+    function updateAllUI() {
+      document.getElementById('demoBanner').classList.toggle('hidden', !appState.isDemo);
+      document.getElementById('headerClearDemoBtn').classList.toggle('hidden', !appState.isDemo);
+
+      let totalMesa = 0;
+      let totalPagado = 0;
+
+      appState.diners.forEach(diner => {
+        const { total } = getDinerBreakdown(diner.id);
+        totalMesa += total;
+        if (diner.paid) totalPagado += total;
+      });
+
+      const totalPendiente = Math.max(0, totalMesa - totalPagado);
+      const pct = totalMesa > 0 ? Math.min(100, (totalPagado / totalMesa) * 100) : 0;
+
+      document.getElementById('headerTotalMesa').textContent = formatEuro(totalMesa);
+      document.getElementById('headerTotalPagado').textContent = formatEuro(totalPagado);
+      document.getElementById('headerTotalPendiente').textContent = formatEuro(totalPendiente);
+      document.getElementById('paymentProgressBar').style.width = `${pct}%`;
+      document.getElementById('ticketTotalBadge').textContent = formatEuro(totalMesa);
+
+      document.getElementById('navBadgeDiners').textContent = appState.diners.length;
+      document.getElementById('navBadgeOrders').textContent = appState.orders.length;
+
+      renderCategoryPills();
+      renderMenu();
+      renderDiners();
+      renderTicketView();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      updateAllUI();
+    });
+  </script>
+</body>
+</html>
